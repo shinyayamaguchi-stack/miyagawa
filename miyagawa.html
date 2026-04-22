@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>積載確認アプリ — 宮川運輸</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f5f5f5;--bg3:#ebebeb;
+  --text:#111;--text2:#555;--text3:#888;
+  --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+  --blue:#185FA5;--radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1a1a1a;--bg2:#242424;--bg3:#2e2e2e;
+  --text:#f0f0f0;--text2:#aaa;--text3:#666;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.2);
+}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Yu Gothic UI',sans-serif;color:var(--text);background:var(--bg3);min-height:100vh}
+.app{max-width:640px;margin:0 auto;padding:1rem}
+.header{background:var(--bg);border-radius:var(--radius-lg);padding:.9rem 1.1rem;margin-bottom:1rem;border:0.5px solid var(--border);display:flex;align-items:center;gap:10px}
+.header-info{flex:1}
+.header h1{font-size:15px;font-weight:600}
+.header p{font-size:11px;color:var(--text2);margin-top:2px}
+.btn-role{padding:6px 12px;background:none;border:0.5px solid var(--border2);border-radius:var(--radius);font-size:12px;cursor:pointer;color:var(--text2)}
+.role-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:80vh;gap:1rem}
+.role-title{font-size:20px;font-weight:600;margin-bottom:.5rem}
+.role-sub{font-size:13px;color:var(--text2);margin-bottom:1rem}
+.role-btn{width:100%;max-width:320px;padding:16px;border:0.5px solid var(--border2);border-radius:var(--radius-lg);background:var(--bg);cursor:pointer;text-align:left}
+.role-btn:active{background:var(--bg2)}
+.role-btn .rb-title{font-size:15px;font-weight:600}
+.role-btn .rb-desc{font-size:12px;color:var(--text2);margin-top:3px}
+.screen{display:none}.screen.active{display:block}
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.1rem;margin-bottom:1rem}
+.card h3{font-size:11px;font-weight:600;color:var(--text3);margin-bottom:.9rem;text-transform:uppercase;letter-spacing:.07em}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-row.full{grid-template-columns:1fr}
+label{font-size:13px;color:var(--text2);display:block;margin-bottom:4px}
+input,select{width:100%;padding:10px 11px;font-size:15px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);-webkit-appearance:none}
+input:focus,select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.rbox{border-radius:var(--radius);padding:1rem;margin-top:1rem;text-align:center}
+.r-ok{background:#EAF3DE;border:0.5px solid #639922}
+.r-ok .rl{font-size:13px;color:#3B6D11;font-weight:600}
+.r-ok .rm{font-size:18px;font-weight:600;color:#27500A;margin-top:4px}
+.r-ng{background:#FCEBEB;border:0.5px solid #A32D2D}
+.r-ng .rl{font-size:13px;color:#A32D2D;font-weight:600}
+.r-ng .rm{font-size:13px;font-weight:500;color:#791F1F;margin-top:6px;line-height:1.7}
+.r-gray{background:var(--bg2);border:0.5px solid var(--border)}
+.r-gray .rl{font-size:13px;color:var(--text2)}
+.r-gray .rm{font-size:13px;color:var(--text3);margin-top:4px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.di .dl{font-size:12px;color:var(--text2)}
+.di .dv{font-size:13px;font-weight:500;margin-top:2px}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-top:10px;line-height:1.8}
+.aw{background:#FAEEDA;color:#633806;border:0.5px solid #854F0B}
+.checklist{list-style:none}
+.ci{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.ci:last-child{border-bottom:none}
+.ci input[type=checkbox]{width:22px;height:22px;margin-top:1px;flex-shrink:0;accent-color:var(--blue);cursor:pointer}
+.ci label{font-size:14px;line-height:1.6;cursor:pointer}
+.ci label.done{color:var(--text3);text-decoration:line-through}
+.progress{height:5px;background:var(--bg2);border-radius:3px;margin-bottom:6px;overflow:hidden}
+.pbar{height:100%;background:var(--blue);border-radius:3px;transition:width .3s}
+.plabel{font-size:12px;color:var(--text2);margin-bottom:6px}
+.btn-p{width:100%;padding:13px;background:#111;color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;margin-top:10px;display:block;text-align:center;text-decoration:none}
+@media(prefers-color-scheme:dark){.btn-p{background:#f0f0f0;color:#111}}
+.btn-p:active{opacity:.75}
+.btn-p.green{background:#2E7D32}
+.btn-p.blue{background:#185FA5}
+.btn-p.gray{background:#555}
+.step{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1rem;margin-bottom:.75rem;display:flex;gap:12px;align-items:flex-start}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-body .st{font-size:14px;font-weight:500}
+.step-body .sd{font-size:12px;color:var(--text2);margin-top:3px;line-height:1.6}
+@media(max-width:480px){.form-row{grid-template-columns:1fr}.dg{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 役割選択 -->
+  <div id="role-screen" class="role-screen">
+    <div style="text-align:center">
+      <div class="role-title">積載確認アプリ</div>
+      <div class="role-sub">宮川運輸 — 役割を選択してください</div>
+    </div>
+    <button class="role-btn" onclick="setRole('sales')">
+      <div class="rb-title">📋 営業担当</div>
+      <div class="rb-desc">受注時の積載チェック・フォーム記録</div>
+    </button>
+    <button class="role-btn" onclick="setRole('manager')">
+      <div class="rb-title">✅ 運行管理者</div>
+      <div class="rb-desc">案件確認・承認フォーム入力</div>
+    </button>
+    <button class="role-btn" onclick="setRole('driver')">
+      <div class="rb-title">🚛 ドライバー</div>
+      <div class="rb-desc">出発前チェック・記録</div>
+    </button>
+  </div>
+
+  <!-- メイン -->
+  <div id="main-screen" style="display:none">
+    <div class="header">
+      <div class="header-info">
+        <h1 id="h-title">積載確認アプリ</h1>
+        <p id="h-sub">宮川運輸</p>
+      </div>
+      <button class="btn-role" onclick="backToRole()">役割変更</button>
+    </div>
+
+    <!-- 営業画面 -->
+    <div id="view-sales" class="screen">
+      <div class="card">
+        <h3>積載チェック</h3>
+        <div class="form-row full"><div><label>案件名</label><input type="text" id="s-name" placeholder="例：〇〇建設 ユンボ輸送"></div></div>
+        <div class="form-row full"><div><label>荷主</label><input type="text" id="s-client" placeholder="例：〇〇建設"></div></div>
+        <div class="form-row full"><div><label>担当者名</label><input type="text" id="s-person" placeholder="例：田中"></div></div>
+        <div class="form-row full"><div><label>車両種別</label>
+          <select id="s-vtype" onchange="calc()">
+            <option value="general">一般道路（20t制限）</option>
+            <option value="highway">高速道路（25t制限）</option>
+          </select>
+        </div></div>
+        <div class="form-row">
+          <div><label>積載重量（kg）</label><input type="number" id="s-weight" placeholder="例：18000" inputmode="decimal" oninput="calc()"></div>
+          <div><label>車両自重（kg）</label><input type="number" id="s-tare" placeholder="例：8000" inputmode="decimal" oninput="calc()"></div>
+        </div>
+        <div class="form-row">
+          <div><label>長さ（m）</label><input type="number" id="s-len" placeholder="例：10.5" step="0.1" inputmode="decimal" oninput="calc()"></div>
+          <div><label>幅（m）</label><input type="number" id="s-width" placeholder="例：2.3" step="0.1" inputmode="decimal" oninput="calc()"></div>
+        </div>
+        <div class="form-row">
+          <div><label>高さ（m）</label><input type="number" id="s-height" placeholder="例：3.5" step="0.1" inputmode="decimal" oninput="calc()"></div>
+          <div><label>備考</label><input type="text" id="s-memo" placeholder="任意"></div>
+        </div>
+      </div>
+      <div id="s-result" class="rbox r-gray"><div class="rl">数値を入力してください</div><div class="rm">—</div></div>
+      <div id="s-detail" style="display:none" class="card"><h3>判定詳細</h3><div id="s-detail-body"></div></div>
+      <div id="s-alert" style="display:none"></div>
+      <div id="s-next" style="display:none">
+        <div style="margin-top:1rem">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="st">Googleフォームに記録する</div>
+              <div class="sd">下のボタンを押すと入力内容が自動入力された状態でフォームが開きます。内容を確認して「送信」を押してください。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="st">運行管理者に連絡する</div>
+              <div class="sd">案件名・必要許可の有無をLINE/メール等で伝えてください。</div>
+            </div>
+          </div>
+          <button class="btn-p green" onclick="openSalesForm()">📝 Googleフォームで記録する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 管理者画面 -->
+    <div id="view-manager" class="screen">
+      <div class="card">
+        <h3>承認する案件の情報を入力</h3>
+        <div class="form-row full"><div><label>案件名</label><input type="text" id="m-name" placeholder="例：〇〇建設 ユンボ輸送"></div></div>
+        <div class="form-row full"><div><label>承認者名</label><input type="text" id="m-approver" placeholder="例：山口"></div></div>
+      </div>
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="st">スプレッドシートで案件内容を確認</div>
+          <div class="sd">営業が登録した案件の重量・許可状況を確認してください。</div>
+        </div>
+      </div>
+      <a href="https://docs.google.com/spreadsheets/d/1P__shWIUW-ONny2FBc_UdhTrbTzu38Idy0ZUOefYHIc/edit?gid=832161396#gid=832161396" target="_blank" class="btn-p blue">📊 積載確認記録を開く</a>
+      <div class="step" style="margin-top:1rem">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="st">承認フォームで承認・却下を記録</div>
+          <div class="sd">案件名・承認者名・承認日が自動入力された状態でフォームが開きます。承認・却下を選んで送信してください。</div>
+        </div>
+      </div>
+      <button class="btn-p green" onclick="openApproveForm()">✅ 承認フォームを開く</button>
+      <div class="step" style="margin-top:1rem">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="st">ドライバーに結果を連絡</div>
+          <div class="sd">承認・却下をLINE/メール等でドライバーに伝えてください。</div>
+        </div>
+      </div>
+      <a href="https://docs.google.com/spreadsheets/d/1P__shWIUW-ONny2FBc_UdhTrbTzu38Idy0ZUOefYHIc/edit?gid=330817992#gid=330817992" target="_blank" class="btn-p blue" style="margin-top:.5rem">📊 承認記録を確認する</a>
+    </div>
+
+    <!-- ドライバー画面 -->
+    <div id="view-driver" class="screen">
+      <div class="card">
+        <h3>担当情報を入力</h3>
+        <div class="form-row full"><div><label>案件名</label><input type="text" id="d-case" placeholder="例：〇〇建設 ユンボ輸送"></div></div>
+        <div class="form-row full"><div><label>ドライバー名</label><input type="text" id="d-name" placeholder="例：鈴木"></div></div>
+      </div>
+      <div class="card">
+        <h3>出発前確認チェックリスト</h3>
+        <div class="plabel" id="dp-label">0 / 8 完了</div>
+        <div class="progress"><div class="pbar" id="dp-bar" style="width:0%"></div></div>
+        <ul class="checklist">
+          <li class="ci"><input type="checkbox" id="dc1" onchange="updCheck()"><label for="dc1">重量計算書（仕様書ベース）または計量記録を確認した</label></li>
+          <li class="ci"><input type="checkbox" id="dc2" onchange="updCheck()"><label for="dc2">制限値または特車許可値以内であることを確認した</label></li>
+          <li class="ci"><input type="checkbox" id="dc3" onchange="updCheck()"><label for="dc3">特車許可証を携行している（該当案件のみ）</label></li>
+          <li class="ci"><input type="checkbox" id="dc4" onchange="updCheck()"><label for="dc4">制限外積載許可証を携行・掲示している（寸法超過の場合のみ）</label></li>
+          <li class="ci"><input type="checkbox" id="dc5" onchange="updCheck()"><label for="dc5">車検証を携行している</label></li>
+          <li class="ci"><input type="checkbox" id="dc6" onchange="updCheck()"><label for="dc6">積載物の固縛・荷崩れ防止を目視確認した</label></li>
+          <li class="ci"><input type="checkbox" id="dc7" onchange="updCheck()"><label for="dc7">走行ルートと許可経路の一致を確認した</label></li>
+          <li class="ci"><input type="checkbox" id="dc8" onchange="updCheck()"><label for="dc8">管理者から出発承認を受けた</label></li>
+        </ul>
+      </div>
+      <div id="dp-result" class="rbox r-gray"><div class="rl">チェックを進めてください</div><div class="rm">0 / 8</div></div>
+      <div id="dp-done" style="display:none">
+        <div style="margin-top:1rem">
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="st">チェック完了をフォームで記録する</div>
+              <div class="sd">案件名・ドライバー名・確認日が自動入力された状態でフォームが開きます。送信してから出発してください。</div>
+            </div>
+          </div>
+          <button class="btn-p green" onclick="openDriverForm()">📝 チェック完了を記録する</button>
+          <div class="step" style="margin-top:1rem">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="st">承認記録を確認してから出発</div>
+              <div class="sd">スプレッドシートで自分の案件に承認が入っているか確認してください。</div>
+            </div>
+          </div>
+          <a href="https://docs.google.com/spreadsheets/d/1P__shWIUW-ONny2FBc_UdhTrbTzu38Idy0ZUOefYHIc/edit?gid=330817992#gid=330817992" target="_blank" class="btn-p blue">📊 承認記録を確認する</a>
+          <button class="btn-p gray" style="margin-top:8px" onclick="resetCheck()">リセット</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const LIM={general:{weight:20000,height:3.8,len:12,width:2.5},highway:{weight:25000,height:3.8,len:12,width:2.5}};
+
+const SALES_FORM='https://docs.google.com/forms/d/e/1FAIpQLScM0FTrk9cRq9ee9IqF1-EsgOTGYB3U0gtFNjqf0VhTZ2GbPg/viewform';
+const SALES_E={date:'2039861898',name:'1161436846',client:'643817649',person:'1077263197',weight:'1364510743',tare:'1092784829',total:'1900020665',height:'535849906',permit:'1399540055',memo:'1946076660'};
+
+const APPROVE_FORM='https://docs.google.com/forms/d/e/1FAIpQLSc7iVL5yeDwhjhzgQ73lBAyp7E_opazzPpNoVXKrPFPvKHh0w/viewform';
+const APPROVE_E={name:'869123798',approver:'1437661633',date:'626971165',result:'212620982',comment:'2001157969'};
+
+const DRIVER_FORM='https://docs.google.com/forms/d/e/1FAIpQLSfaZABD9mlitxR1eXHiaf0oholTLMpis-QTB9BjSzWy6kby-g/viewform';
+const DRIVER_E={name:'146525699',driver:'2082695143',date:'1045737253',result:'1056539289'};
+
+function setRole(role){
+  document.getElementById('role-screen').style.display='none';
+  document.getElementById('main-screen').style.display='block';
+  const titles={sales:'📋 営業担当',manager:'✅ 運行管理者',driver:'🚛 ドライバー'};
+  const subs={sales:'受注時の積載チェック',manager:'案件確認・承認記入',driver:'出発前チェック・記録'};
+  document.getElementById('h-title').textContent=titles[role];
+  document.getElementById('h-sub').textContent='宮川運輸 — '+subs[role];
+  ['sales','manager','driver'].forEach(r=>{
+    document.getElementById('view-'+r).className='screen'+(r===role?' active':'');
+  });
+}
+
+function backToRole(){
+  document.getElementById('role-screen').style.display='flex';
+  document.getElementById('main-screen').style.display='none';
+}
+
+function gv(id){return parseFloat(document.getElementById(id).value)||0}
+
+function calc(){
+  const vt=document.getElementById('s-vtype').value;
+  const lim=LIM[vt];
+  const w=gv('s-weight'),tare=gv('s-tare'),total=tare>0?w+tare:w;
+  const len=gv('s-len'),width=gv('s-width'),height=gv('s-height');
+  const has=w||len||width||height;
+  const box=document.getElementById('s-result');
+  const det=document.getElementById('s-detail');
+  const alrt=document.getElementById('s-alert');
+  const next=document.getElementById('s-next');
+  if(!has){
+    box.className='rbox r-gray';
+    box.innerHTML='<div class="rl">数値を入力してください</div><div class="rm">—</div>';
+    det.style.display='none';alrt.style.display='none';next.style.display='none';return;
+  }
+  const chks=[
+    {label:'総重量',val:total>0?total:w,limit:lim.weight,unit:'kg'},
+    {label:'長さ',val:len,limit:lim.len,unit:'m'},
+    {label:'幅',val:width,limit:lim.width,unit:'m'},
+    {label:'高さ',val:height,limit:lim.height,unit:'m'},
+  ].filter(c=>c.val>0);
+  const oW=w>0&&(total>0?total:w)>lim.weight;
+  const oD=[];
+  if(len>lim.len&&len>0)oD.push('長さ');
+  if(width>lim.width&&width>0)oD.push('幅');
+  if(height>lim.height&&height>0)oD.push('高さ');
+  let dh='<div class="dg">';
+  chks.forEach(c=>{
+    const ov=c.val>c.limit,pct=Math.round(c.val/c.limit*100);
+    dh+=`<div class="di"><div class="dl">${c.label}</div><div class="dv" style="color:${ov?'#A32D2D':'#3B6D11'}">${c.val.toLocaleString()}${c.unit} <span style="font-size:11px;font-weight:400">(制限${c.limit.toLocaleString()}${c.unit}／${pct}%)</span></div></div>`;
+  });
+  dh+='</div>';
+  det.querySelector('#s-detail-body').innerHTML=dh;
+  det.style.display='block';
+  next.style.display='block';
+  if(!oW&&!oD.length){
+    box.className='rbox r-ok';
+    box.innerHTML='<div class="rl">制限値以内</div><div class="rm">許可申請不要 — 通常運行可</div>';
+    alrt.style.display='none';
+  }else{
+    const msgs=[];
+    if(oW)msgs.push('特殊車両通行許可（国土交通省）が必要');
+    if(oD.length)msgs.push('制限外積載許可（警察署長）が必要：'+oD.join('・')+'超過');
+    box.className='rbox r-ng';
+    box.innerHTML='<div class="rl">制限超過 — 許可取得が必要</div><div class="rm">'+msgs.join('<br>')+'</div>';
+    let ah='<div class="alert aw">';
+    if(oW)ah+='<b>特車許可：</b>審査に3〜10営業日以上かかります。受注時に荷主へリードタイムを書面で伝えてください。<br>';
+    if(oD.length)ah+='<b>制限外積載許可：</b>出発地管轄の警察署長に申請（申請書2通）。許可証を車両前面に掲示し、赤色布（昼）・赤色灯火（夜）を貨物に付けること。';
+    ah+='</div>';
+    alrt.innerHTML=ah;alrt.style.display='block';
+  }
+}
+
+function openSalesForm(){
+  const vt=document.getElementById('s-vtype').value;
+  const lim=LIM[vt];
+  const w=gv('s-weight'),tare=gv('s-tare'),total=tare>0?w+tare:w;
+  const len=gv('s-len'),width=gv('s-width'),height=gv('s-height');
+  const oW=w>0&&(total>0?total:w)>lim.weight;
+  const oD=[];
+  if(len>lim.len&&len>0)oD.push('長さ');
+  if(width>lim.width&&width>0)oD.push('幅');
+  if(height>lim.height&&height>0)oD.push('高さ');
+  const permits=[];
+  if(oW)permits.push('特車許可');
+  if(oD.length)permits.push('制限外積載許可('+oD.join('・')+')');
+  const today=new Date().toLocaleDateString('ja-JP');
+  const params=new URLSearchParams({
+    [`entry.${SALES_E.date}`]:today,
+    [`entry.${SALES_E.name}`]:document.getElementById('s-name').value||'',
+    [`entry.${SALES_E.client}`]:document.getElementById('s-client').value||'',
+    [`entry.${SALES_E.person}`]:document.getElementById('s-person').value||'',
+    [`entry.${SALES_E.weight}`]:w||'',
+    [`entry.${SALES_E.tare}`]:tare||'',
+    [`entry.${SALES_E.total}`]:total||'',
+    [`entry.${SALES_E.height}`]:height||'',
+    [`entry.${SALES_E.permit}`]:permits.length?permits.join('・'):'なし',
+    [`entry.${SALES_E.memo}`]:document.getElementById('s-memo').value||'',
+  });
+  window.open(SALES_FORM+'?'+params.toString(),'_blank');
+}
+
+function openApproveForm(){
+  const name=document.getElementById('m-name').value.trim();
+  const approver=document.getElementById('m-approver').value.trim();
+  if(!name){alert('案件名を入力してください');return;}
+  if(!approver){alert('承認者名を入力してください');return;}
+  const today=new Date().toLocaleDateString('ja-JP');
+  const params=new URLSearchParams({
+    [`entry.${APPROVE_E.name}`]:name,
+    [`entry.${APPROVE_E.approver}`]:approver,
+    [`entry.${APPROVE_E.date}`]:today,
+  });
+  window.open(APPROVE_FORM+'?'+params.toString(),'_blank');
+}
+
+function openDriverForm(){
+  const caseName=document.getElementById('d-case').value.trim();
+  const driverName=document.getElementById('d-name').value.trim();
+  if(!caseName){alert('案件名を入力してください');return;}
+  if(!driverName){alert('ドライバー名を入力してください');return;}
+  const today=new Date().toLocaleDateString('ja-JP');
+  const params=new URLSearchParams({
+    [`entry.${DRIVER_E.name}`]:caseName,
+    [`entry.${DRIVER_E.driver}`]:driverName,
+    [`entry.${DRIVER_E.date}`]:today,
+    [`entry.${DRIVER_E.result}`]:'8項目全て確認済み',
+  });
+  window.open(DRIVER_FORM+'?'+params.toString(),'_blank');
+}
+
+function updCheck(){
+  const tot=8,done=[...document.querySelectorAll('#view-driver .ci input')].filter(c=>c.checked).length;
+  document.getElementById('dp-bar').style.width=Math.round(done/tot*100)+'%';
+  document.getElementById('dp-label').textContent=`${done} / ${tot} 完了`;
+  document.querySelectorAll('#view-driver .ci label').forEach(l=>{
+    const cb=document.getElementById(l.htmlFor);l.className=cb&&cb.checked?'done':'';
+  });
+  const box=document.getElementById('dp-result');
+  const doneArea=document.getElementById('dp-done');
+  if(done===tot){
+    box.className='rbox r-ok';
+    box.innerHTML='<div class="rl">全項目確認済み</div><div class="rm">フォームで記録してから出発してください</div>';
+    doneArea.style.display='block';
+  }else if(!done){
+    box.className='rbox r-gray';
+    box.innerHTML='<div class="rl">チェックを進めてください</div><div class="rm">0 / 8</div>';
+    doneArea.style.display='none';
+  }else{
+    box.className='rbox r-gray';
+    box.innerHTML=`<div class="rl">確認中</div><div class="rm">${done} / ${tot} 完了</div>`;
+    doneArea.style.display='none';
+  }
+}
+
+function resetCheck(){
+  document.querySelectorAll('#view-driver .ci input').forEach(c=>c.checked=false);
+  updCheck();
+}
+</script>
+</body>
+</html>
